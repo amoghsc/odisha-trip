@@ -32,7 +32,7 @@
       say('…');
       if (act === 'reset') {
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] });
-        return say(error ? error.message : 'Check your email for a link to set a new password.');
+        return say(error ? error.message : 'If you already have a password here, a reset link is on its way to your email. Never set one on this page? Use "First time here? Create your password" instead.');
       }
       const { data, error } = act === 'up'
         ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split('#')[0] } })
