@@ -340,6 +340,10 @@ body.resizing #map { pointer-events: none; }
 html.shared .addbox, html.shared .addopt, html.shared .copyprev, html.shared #tab-stays .intro, html.shared .whoami,
 html.shared [data-act="del"], html.shared [data-act="move"], html.shared [data-act="photo"],
 html.shared [data-loc], html.shared [data-edit], html.shared [data-refresh], html.shared [data-rm] { display: none !important; }
-html.shared [data-choose], html.shared select[data-base], html.shared select[data-k="category"], html.shared [data-k="durationMin"],
+html.shared select[data-base], html.shared select[data-k="category"], html.shared [data-k="durationMin"],
 html.shared textarea[data-k="notes"] { pointer-events: none; opacity: .6; }
-html.shared .pick { pointer-events: none; }
+
+#otSave { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 4000; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: #2b2620; color: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: 0 8px 30px #0004; max-width: calc(100vw - 24px); font-size: 14px; }
+#otSave .otnote { font-size: 12.5px; opacity: .8; }
+#otSave .btn.ghost { color: #fff; border-color: #fff6; background: transparent; }

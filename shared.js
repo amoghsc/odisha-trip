@@ -121,6 +121,66 @@
     wxStore[key] = { at: Date.now(), v }; saveWx(); return v;
   }
 
+  // ---------- draft + Save: what she saves becomes the version everyone sees ----------
+  let base = null, draft = null, latest = null, saving = false;
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  function diff(a, b) { // only what changed, in the fields an editor may change
+    const out = {};
+    const byId = new Map((a.pois || []).map(p => [p.id, p]));
+    const pois = (b.pois || []).filter(p => { const o = byId.get(p.id); return o && ['day', 'order', 'done', 'people'].some(k => !same(o[k], p[k])); })
+      .map(p => ({ id: p.id, day: p.day ?? null, order: p.order, done: !!p.done, people: p.people || [] }));
+    if (pois.length) out.pois = pois;
+    const days = {};
+    for (const d of Object.keys(b.days || {})) { const o = a.days?.[d] || {}, n = b.days[d];
+      if (!same(o.start, n.start) || !same(o.note, n.note)) days[d] = { start: n.start, note: n.note ?? '' }; }
+    if (Object.keys(days).length) out.days = days;
+    const nights = {};
+    for (const nk of Object.keys(b.nights || {})) {
+      const o = a.nights?.[nk] || {}, n = b.nights[nk], e = {};
+      if (!same(o.chosen, n.chosen)) e.chosen = n.chosen ?? null;
+      const ov = new Map((o.options || []).map(x => [x.id, x]));
+      const opts = (n.options || []).filter(x => ov.has(x.id) && !same(ov.get(x.id).votes, x.votes)).map(x => ({ id: x.id, votes: x.votes || {} }));
+      if (opts.length) e.options = opts;
+      if (Object.keys(e).length) nights[nk] = e;
+    }
+    if (Object.keys(nights).length) out.nights = nights;
+    return out;
+  }
+  const changeCount = ch => (ch.pois?.length || 0) + Object.keys(ch.days || {}).length + Object.values(ch.nights || {}).reduce((s, n) => s + ('chosen' in n ? 1 : 0) + (n.options?.length || 0), 0);
+  function drawBar() {
+    let bar = document.getElementById('otSave');
+    if (!draft) { bar?.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'otSave'; document.body.appendChild(bar); }
+    const n = changeCount(diff(base, draft));
+    const newer = latest && base && latest.rev !== base.rev
+      ? `<span class="otnote">${latest.by === 'owner' || latest.by === 'amogh' ? 'Amogh' : 'Someone'} updated the plan meanwhile — your changes go on top.</span>` : '';
+    bar.innerHTML = `<b>${n} unsaved change${n === 1 ? '' : 's'}</b>${newer}
+      <button class="btn small ghost" data-ot="discard">Discard</button><button class="btn small primary" data-ot="save">${saving ? 'Saving…' : 'Save for everyone'}</button>`;
+  }
+  async function saveDraft() {
+    if (!draft || saving) return;
+    saving = true; drawBar();
+    const { data, error } = await sb.rpc('ot_editor_save', { p_base_rev: base.rev, p_data: diff(base, draft), p_force: true });
+    saving = false;
+    if (error) { drawBar(); return toast('Could not save — ' + error.message); }
+    const t = { ...data.trip, rev: data.rev };
+    base = structuredClone(t); draft = null; latest = { rev: data.rev, by: me.person };
+    trip = t; renderAll(); drawBar();
+    toast('Saved — everyone now sees this version');
+  }
+  async function discardDraft() {
+    if (!draft) return;
+    draft = null; drawBar();
+    trip = await (await window.fetch('/api/trip')).json(); renderAll();
+    toast('Changes discarded');
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-ot]'); if (!b) return;
+    if (b.dataset.ot === 'save') saveDraft();
+    if (b.dataset.ot === 'discard') discardDraft();
+  });
+  window.addEventListener('beforeunload', e => { if (draft) { e.preventDefault(); e.returnValue = ''; } });
+
   // ---------- the /api shim ----------
   window.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input.url;
@@ -130,18 +190,23 @@
     const body = init.body ? JSON.parse(init.body) : null;
     try {
       if (path === '/api/trip' && method === 'GET') {
-        const { data, error } = await sb.from('ot_trip').select('data,rev').eq('id', 'main').single();
-        if (error) throw error; return json({ ...data.data, rev: data.rev });
+        const { data, error } = await sb.from('ot_trip').select('data,rev,updated_by').eq('id', 'main').single();
+        if (error) throw error;
+        const t = { ...data.data, rev: data.rev };
+        base = structuredClone(t); latest = { rev: data.rev, by: data.updated_by };
+        return json(t);
       }
       if (path === '/api/rev') {
-        const { data, error } = await sb.from('ot_trip').select('rev').eq('id', 'main').single();
-        if (error) throw error; return json({ rev: data.rev });
-      }
-      if (path === '/api/trip' && method === 'PUT') {
-        const { data, error } = await sb.rpc('ot_editor_save', { p_base_rev: body.rev, p_data: body });
+        const { data, error } = await sb.from('ot_trip').select('rev,updated_by').eq('id', 'main').single();
         if (error) throw error;
-        if (data.conflict) return json({ error: 'stale', trip: data.trip }, 409);
+        latest = { rev: data.rev, by: data.updated_by };
+        if (draft) { drawBar(); return json({ rev: draft.rev }); } // keep her unsaved changes on screen
         return json({ rev: data.rev });
+      }
+      if (path === '/api/trip' && method === 'PUT') { // edits become a draft until she presses Save
+        draft = body;
+        if (!Object.keys(diff(base, draft)).length) { draft = null; drawBar(); return json({ rev: body.rev }); }
+        drawBar(); return json({ rev: body.rev });
       }
       if (path === '/api/route') return json(await route(body.coords));
       if (path === '/api/weather') {
