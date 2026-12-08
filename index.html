@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odisha · New Year 2027 — trip planner</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1 id="title">Odisha · New Year 2027</h1>
+    <div class="sub" id="travelLine"></div>
+  </div>
+  <div class="top-actions">
+    <div class="filter" id="personFilter" title="Show places liked by"></div>
+    <div class="whoami" title="Who's using the planner (for hotel votes)">
+      <span>I'm</span><div id="whoami" class="seg"></div>
+    </div>
+    <button id="btnRoute" class="btn primary">Show route</button>
+    <button id="btnItin" class="btn">Itinerary</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel" id="panel">
+    <nav class="tabs">
+      <button data-tab="plan" class="on">Days</button>
+      <button data-tab="places">Places</button>
+      <button data-tab="stays">Stays</button>
+    </nav>
+    <section class="tab on" id="tab-plan"></section>
+    <section class="tab" id="tab-places">
+      <div class="addbox">
+        <form id="searchForm" class="row">
+          <input id="searchInput" placeholder="Search a place, or paste a Google Maps link" autocomplete="off">
+          <button class="btn small">Find</button>
+        </form>
+        <div class="row gap">
+          <button id="btnPin" class="btn small ghost">📍 Drop a pin on the map</button>
+          <button id="btnSync" class="btn small ghost">↻ Sync Google list</button>
+        </div>
+        <ul id="searchResults" class="results"></ul>
+      </div>
+      <div class="cats" id="catFilter"></div>
+      <ul id="placeList" class="placelist"></ul>
+    </section>
+    <section class="tab" id="tab-stays"></section>
+  </aside>
+
+  <section class="itin" id="itin" hidden></section>
+  <div class="splitter" id="splitter" title="Drag to resize · double-click to reset"></div>
+
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="maphint" id="mapHint" hidden></div>
+    <div class="animlabel" id="animLabel" hidden></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<script src="shared.js"></script>
+<script src="util.js"></script>
+<script src="itinerary.js"></script>
+<script src="anim.js"></script>
+<script src="highlight.js"></script>
+<script src="journeys.js"></script>
+  <script src="weather.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
