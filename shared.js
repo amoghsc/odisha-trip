@@ -37,7 +37,9 @@
       const { data, error } = act === 'up'
         ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split('#')[0] } })
         : await sb.auth.signInWithPassword({ email, password });
-      if (error) return say(/already registered/i.test(error.message) ? 'You already have a password — use Sign in (or Forgot password).' : error.message);
+      if (error) return say(/already registered/i.test(error.message) ? 'You already have a password — use Sign in (or Forgot password).'
+        : /database error saving new user|not been invited/i.test(error.message) ? 'This email isn\'t invited yet — ask Amogh to add it.'
+        : /invalid login credentials/i.test(error.message) ? 'Wrong email or password. First time here? Use "Create your password".' : error.message);
       if (act === 'up' && !data.session) return say('Almost there — open the confirmation email, then come back and sign in.');
       start();
     };
