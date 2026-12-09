@@ -90,20 +90,9 @@ async function playRoutes(dates) {
   animLayer.clearLayers().addTo(map);
   const all = dates.length > 1;
   if (all) { const b = L.latLngBounds(dates.flatMap(d => routes[d]?.geometry || [])); if (b.isValid()) map.flyToBounds(b, { padding: [40, 40], duration: .6 }); }
-  const jSpec = j => j && { geom: journeyGeom(j), color: j.color, label: `${MODE_ICON[j.mode]} ${j.segments.map(s => s.number).join(' + ')} · ${fmtDT(j.segments[0].from.time)}`, j };
-  const seq = dates.map(d => ({ date: d }));
-  if (all) { const o = jSpec(journey('outbound')), r = jSpec(journey('return')); if (o) seq.unshift({ spec: o }); if (r) seq.push({ spec: r }); }
-  else if (dates[0] === DAYS[0] && journey('outbound')) seq.unshift({ spec: jSpec(journey('outbound')) });
-  else if (dates[0] === LAST_DAY && journey('return')) seq.push({ spec: jSpec(journey('return')) });
-  for (const step of seq) {
+  // only the drives in Odisha: the Delhi train and flight would zoom the map out to half of India
+  for (const date of dates) {
     if (token !== animToken) return;
-    if (step.spec) {
-      map.flyToBounds(L.latLngBounds(step.spec.geom), { padding: [40, 40], duration: .7 }); await new Promise(r => setTimeout(r, 800));
-      await animateDay(null, token, step.spec);
-      if (all || dates[0] === DAYS[0]) { const b = all ? L.latLngBounds(dates.flatMap(d => routes[d]?.geometry || [])) : dayBounds(dates[0]); if (b?.isValid()) map.flyToBounds(b, { padding: [40, 40], duration: .7, maxZoom: 13 }); await new Promise(r => setTimeout(r, 800)); }
-      continue;
-    }
-    const date = step.date;
     if (!all) { const b = dayBounds(date); if (b) map.flyToBounds(b, { padding: [50, 50], duration: .6, maxZoom: 13 }); await new Promise(r => setTimeout(r, 700)); }
     await animateDay(date, token);
   }
