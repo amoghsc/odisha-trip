@@ -225,6 +225,10 @@ input, select, textarea { font: inherit; color: inherit; }
   .itin { width: auto; border: 0; padding: 0; overflow: visible; }
   .iday { break-inside: avoid-page; }
   a { text-decoration: none; }
+  /* timeline line and dots are backgrounds, which print dialogs drop by default ("Background graphics" off):
+     draw the line as a border and force the dots' colour */
+  .timeline .rail::before { background: none; border-left: 2px solid var(--c); width: 0; opacity: .6; }
+  .timeline .rail i, .tag, .dnum { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   /* links stay clickable in the saved PDF — make them look it */
   .itin a[href^="http"] { color: #1d5fb0; text-decoration: underline; text-decoration-thickness: .5px; }
   .itin .nm a[href^="http"] { color: inherit; text-decoration-color: #1d5fb099; }
