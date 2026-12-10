@@ -89,7 +89,7 @@ function scheduleRoutes() {
 }
 
 // ---------------- map ----------------
-const map = L.map('map', { zoomControl: false }).setView([20.1, 85.8], 9);
+const map = L.map('map', { zoomControl: false, zoomSnap: 0.25, zoomDelta: 0.5 }).setView([20.1, 85.8], 9);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© OpenStreetMap contributors',

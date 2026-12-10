@@ -6,7 +6,7 @@ const CATS = {
   shopping: { label: 'Shopping', icon: '🛍️' }, other: { label: 'Other', icon: '📍' },
 };
 const DEFAULT_DUR = { temple: 60, beach: 90, museum: 90, heritage: 120, craft: 90, nature: 180, cafe: 60, food: 60, town: 150, shopping: 60, other: 60 };
-const DAY_COLORS = ['#c8432b', '#d18f12', '#0f7c84', '#2d5a99', '#8e2f63', '#3f8a4f', '#6b4fa0', '#7a5a3a'];
+const DAY_COLORS = ['#c8432b', '#d6247f', '#0f7c84', '#2d5a99', '#8e2f63', '#3f8a4f', '#6b4fa0', '#7a5a3a'];
 const DAYS = ['2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07'];
 const NIGHTS = DAYS.slice(0, 6);
 const LAST_DAY = DAYS[DAYS.length - 1];

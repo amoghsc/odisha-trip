@@ -16,7 +16,7 @@ function focusDay(date) {
   drawRoutes();
   renderMarkers();
   const b = date ? dayBounds(date) : L.latLngBounds(Object.values(routes).flatMap(r => r.geometry || []));
-  if (b && b.isValid()) map.flyToBounds(b, { padding: [50, 50], duration: .7, maxZoom: 13 });
+  if (b && b.isValid()) map.flyToBounds(b, { padding: [30, 30], duration: .7, maxZoom: date ? 15 : 13 }); // a compact day (all in one town) gets a close-up
 }
 
 // cumulative distance along a polyline (metres)
@@ -93,7 +93,7 @@ async function playRoutes(dates) {
   // only the drives in Odisha: the Delhi train and flight would zoom the map out to half of India
   for (const date of dates) {
     if (token !== animToken) return;
-    if (!all) { const b = dayBounds(date); if (b) map.flyToBounds(b, { padding: [50, 50], duration: .6, maxZoom: 13 }); await new Promise(r => setTimeout(r, 700)); }
+    if (!all) { const b = dayBounds(date); if (b) map.flyToBounds(b, { padding: [30, 30], duration: .6, maxZoom: 15 }); await new Promise(r => setTimeout(r, 700)); }
     await animateDay(date, token);
   }
   if (token !== animToken) return;
