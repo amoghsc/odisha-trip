@@ -46,7 +46,7 @@ function journeyCard(j) {
     ${segs}
     ${j.status ? `<div class="jstatus">ℹ️ ${esc(j.status)}</div>` : ''}
     <dl class="jfacts">${facts}</dl>
-    <div class="jlinks no-print">${(j.links || []).map(l => `<a class="btn tiny ghost" target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.label)} ↗</a>`).join('')}</div>
+    <div class="jlinks">${(j.links || []).map(l => `<a class="btn tiny ghost" target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.label)} ↗</a>`).join('')}</div>
   </section>`;
 }
 

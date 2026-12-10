@@ -544,5 +544,6 @@ function wire() {
 (async function init() {
   await loadTrip();
   wire(); renderAll(); fitAll();
+  if (location.hash === '#itinerary') showItinerary(true); // a link straight to the itinerary (also used to print it)
   if (!window.OT_SHARED) { backfillImages(); backfillHotels(); } // the hosted copy can't fetch photos — the Mac does that
 })();

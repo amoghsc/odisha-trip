@@ -225,6 +225,11 @@ input, select, textarea { font: inherit; color: inherit; }
   .itin { width: auto; border: 0; padding: 0; overflow: visible; }
   .iday { break-inside: avoid-page; }
   a { text-decoration: none; }
+  /* links stay clickable in the saved PDF — make them look it */
+  .itin a[href^="http"] { color: #1d5fb0; text-decoration: underline; text-decoration-thickness: .5px; }
+  .itin .nm a[href^="http"] { color: inherit; text-decoration-color: #1d5fb099; }
+  .jlinks { gap: 4px 12px; }
+  .jlinks .btn { border: 0; padding: 0; background: none; font-size: 11.5px; color: #1d5fb0 !important; opacity: 1 !important; }
 }
 
 /* thumbnails elsewhere */

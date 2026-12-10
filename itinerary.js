@@ -99,14 +99,14 @@ function renderItinerary() {
     d.events.forEach((ev, ei) => {
       const s = ev.stop;
       if (ev.legIn && ev.legIn.drive) {
-        html += `<li class="leg" data-hl="leg:${date}:${ei}" title="Click to zoom to this drive"><span class="t"></span><span class="rail"></span><div class="body">🚗 ${fmtKm(ev.legIn.distance)} · ${fmtDur(ev.legIn.drive)} <a class="no-print" target="_blank" rel="noopener" href="${gmapsDir(ev.legIn.from, s)}">directions ↗</a></div></li>`;
+        html += `<li class="leg" data-hl="leg:${date}:${ei}" title="Click to zoom to this drive"><span class="t"></span><span class="rail"></span><div class="body">🚗 ${fmtKm(ev.legIn.distance)} · ${fmtDur(ev.legIn.drive)} <a target="_blank" rel="noopener" href="${gmapsDir(ev.legIn.from, s)}">directions ↗</a></div></li>`;
       }
       if (s.kind === 'poi') {
         const p = s.poi, c = CATS[p.category] || CATS.other;
         html += `<li class="stop ${p.done ? 'done' : ''}" data-focus="${p.id}" data-hl="poi:${p.id}">
           <span class="t">${fmtTime(ev.arrive)}</span><span class="rail"><i></i></span>
           <div class="body">${p.image ? `<img class="tthumb" src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="tthumb ph">${c.icon}</div>`}
-          <div class="tcol"><div class="nm"><a href="#" data-focus="${p.id}">${esc(p.name)}</a> ${dots(p)}</div>
+          <div class="tcol"><div class="nm"><a href="${esc(gmapsPlace(p))}" target="_blank" rel="noopener" data-focus="${p.id}">${esc(p.name)}</a> ${dots(p)}</div>
           <div class="meta">${c.icon} ${c.label} · ${fmtDur(ev.stay)} · until ${fmtTime(ev.depart)} · <a target="_blank" rel="noopener" href="${esc(gmapsPlace(p))}">map ↗</a>
           <label class="no-print done-t"><input type="checkbox" data-done="${p.id}" ${p.done ? 'checked' : ''}> done</label></div>
           ${p.notes ? `<div class="notes">${esc(p.notes)}</div>` : ''}</div></div></li>`;
