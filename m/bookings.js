@@ -9,10 +9,11 @@ function bookedHotel(night) {
   const o = (b.optId && n.options.find(x => x.id === b.optId)) || (b.hotel && n.options.find(x => x.name === b.hotel)) || b.optId && ( NIGHTS.flatMap(k => trip.nights[k]?.options || []).find(x => x.id === b.optId));
   return o || { id: null, name: b.hotel || 'Booked hotel', link: b.link || '', image: '', lat: null, lng: null };
 }
-// Where a booking was made, worked out from its link, notes and voucher name, and that app's "my trips" page
+// Where a booking was made, worked out from its link, notes and voucher name: that site's "my trips" page, its Android app,
+// and an address its iPhone app opens (only where the trips page itself does not open the app)
 const TRIP_SITES = [
-  [/makemytrip|\bMMT\b/i, 'MakeMyTrip', 'https://www.makemytrip.com/mytrips'],
-  [/cleartrip|(^|\s)CT_\d/i, 'Cleartrip', 'https://www.cleartrip.com/accounts/trips'],
+  [/makemytrip|\bMMT\b/i, 'MakeMyTrip', 'https://www.makemytrip.com/mytrips', 'com.makemytrip'],
+  [/cleartrip|(^|\s)CT_\d/i, 'Cleartrip', 'https://www.cleartrip.com/accounts/trips', 'com.cleartrip.android', 'https://www.cleartrip.com/'],
   [/easemytrip/i, 'EaseMyTrip', 'https://mybookings.easemytrip.com/'],
   [/goibibo/i, 'Goibibo', 'https://www.goibibo.com/mytrips/'],
   [/agoda/i, 'Agoda', 'https://www.agoda.com/account/bookings.html'],
@@ -22,7 +23,7 @@ const TRIP_SITES = [
 function bookedVia(b) {
   const text = b ? [b.notes, b.conf, ...(b.files || []).map(f => f.name), b.link].join(' ') : '';
   const s = TRIP_SITES.find(([re]) => re.test(text));
-  return s ? { name: s[1], url: s[2] } : null;
+  return s ? { name: s[1], url: s[2], android: s[3], ios: s[4] } : null;
 }
 const phonesOf = b => (b?.phone || '').split(/[,;\/]/).map(s => s.trim()).filter(s => s.replace(/\D/g, '').length >= 6);
 const telHref = s => { const d = s.replace(/[^\d+]/g, ''); return 'tel:' + (/^[6-9]\d{9}$/.test(d) ? '+91' + d : d); };

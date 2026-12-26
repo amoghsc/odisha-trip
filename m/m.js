@@ -4,7 +4,7 @@ let trip = null, routes = {};
 let whoami = localStorage.getItem('odisha.whoami') || 'amogh';
 let routeMode = false, focusedDate = null; // used by journeys.js
 let sel = null;          // the day on screen; null = whole trip
-let view = 'plan', savedTab = 'stays', wishOn = false, updatedAt = null;
+let view = 'plan', savedTab = 'plan', wishOn = false, updatedAt = null;
 const STORE = 'odisha.m';
 const local = !window.OT_SHARED; // opened from the Mac's own server
 
@@ -155,13 +155,27 @@ const siteName = l => SITE_NAME[hostOf(l)] || hostOf(l);
 const isMaps = l => /google\.[a-z.]+\/maps|goo\.gl/.test(l || '');
 const mapsStay = o => isMaps(o.link) ? gmapsPlace(o) : gmapsPlace({ ...o, link: '' });
 
-function bookingFacts(b) {
+// the date line at the top of every booking card: "3 → 6 January", with weekdays under it
+function when(a, b, extra = '') {
+  const day = d => dateObj(d).getDate(), mon = d => dateObj(d).toLocaleDateString('en-IN', { month: 'short' }), wk = d => dateObj(d).toLocaleDateString('en-IN', { weekday: 'long' });
+  const one = !b || a === b, sameMonth = !one && a.slice(0, 7) === b.slice(0, 7);
+  return `<div class="when"><b>${one || !sameMonth ? `${day(a)} ${mon(a)}` : day(a)}${one ? '' : ` <i>→</i> ${day(b)} ${mon(b)}`}</b><span>${one ? wk(a) : `${wk(a)} to ${wk(b)}`}${extra ? ` · ${extra}` : ''}</span></div>`;
+}
+const nightsText = n => `${n} night${n > 1 ? 's' : ''}`;
+function bookingFacts(b, dates = true) {
   const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
-  return `<dl class="facts">${row('Confirmation', b.conf && `<button class="copy" data-copy="${esc(b.conf)}">${esc(b.conf)} <small>Copy</small></button>`)}${row('Check in', b.checkIn && dayLabel(b.checkIn, true))}${row('Check out', b.checkOut && dayLabel(b.checkOut, true))}${row('Room', esc(b.room))}${row('Guests', esc(b.guests))}${row('Amount', esc(b.paid))}</dl>`;
+  return `<dl class="facts">${row('Confirmation', b.conf && `<button class="copy" data-copy="${esc(b.conf)}">${esc(b.conf)} <small>Copy</small></button>`)}${dates ? row('Check in', b.checkIn && dayLabel(b.checkIn, true)) + row('Check out', b.checkOut && dayLabel(b.checkOut, true)) : ''}${row('Room', esc(b.room))}${row('Guests', esc(b.guests))}${row('Amount', esc(b.paid))}</dl>`;
+}
+// On a phone, go to the booking app itself. Android can name the app (with the website as the way out);
+// iPhone opens an app only for the web addresses that app has claimed.
+const ANDROID = /Android/i.test(navigator.userAgent), IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function tripsLink(via) {
+  if (ANDROID && via.android) return `intent://${via.url.replace(/^https:\/\//, '')}#Intent;scheme=https;package=${via.android};S.browser_fallback_url=${encodeURIComponent(via.url)};end`;
+  return IOS && via.ios || via.url;
 }
 function bookingActs(b, main = true) {
   const via = bookedVia(b);
-  return `${via ? ext(via.url, `My trips on ${via.name}`, main ? 'btn main' : 'btn') : ''}${(b.files || []).map(f => `<button class="btn" data-file="${f.id}" data-name="${esc(f.name)}">${b.files.length > 1 ? esc(f.name) : 'View voucher'}</button>`).join('')}${phonesOf(b).map((p, i, a) => `<a class="btn" href="${telHref(p)}">Call hotel${a.length > 1 ? ` (${i + 1})` : ''}</a>`).join('')}`;
+  return `${via ? ext(tripsLink(via), `Open ${via.name}`, main ? 'btn main' : 'btn') : ''}${(b.files || []).map(f => `<button class="btn" data-file="${f.id}" data-name="${esc(f.name)}">${b.files.length > 1 ? esc(f.name) : 'View voucher'}</button>`).join('')}${phonesOf(b).map((p, i, a) => `<a class="btn" href="${telHref(p)}">Call hotel${a.length > 1 ? ` (${i + 1})` : ''}</a>`).join('')}`;
 }
 const nightNos = ns => ns.map(n => NIGHTS.indexOf(n) + 1).join(', ');
 function bookedText(at) { // which of these nights are booked
@@ -214,7 +228,7 @@ function journeyBlock(j) {
     <div class="r"><b>${fmtDT(s.to.time, false)}</b><span>${esc(s.to.code)}${s.to.terminal ? ' ' + esc(s.to.terminal) : ''}</span><small>${fmtDT(s.to.time).split(' · ')[0]}</small></div>
     ${s.seats ? `<p class="seats">${Object.entries(s.seats).map(([k, v]) => `<span>${esc(person(k)?.name || k)} <b>${esc(v)}</b></span>`).join('')}</p>` : ''}</div>`;
   const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
-  return `<article class="card" style="--c:${j.color}"><h2>${MODE_ICON[j.mode]} ${esc(j.title)}</h2>${j.segments.map(seg).join('')}
+  return `<article class="card" style="--c:${j.color}">${when(j.segments[0].from.time.slice(0, 10), j.segments.at(-1).to.time.slice(0, 10))}<h2>${MODE_ICON[j.mode]} ${esc(j.title)}</h2>${j.segments.map(seg).join('')}
     ${j.status ? `<p class="note">${esc(j.status)}</p>` : ''}
     <dl class="facts">${row('PNR', `<button class="copy" data-copy="${esc(j.pnr)}">${esc(j.pnr)} <small>Copy</small></button>`)}${row('Booking', esc(j.bookingRef))}${row('Class', esc(j.class))}${row('Baggage', esc(j.baggage))}${row('Meals', esc(j.meal))}${row('Booked', esc(j.booked))}</dl>
     <div class="acts">${mine.map(l => ext(l.url, esc(l.label))).join('')}</div></article>`;
@@ -223,8 +237,8 @@ function renderBook() {
   const seen = new Set(); let stays = '';
   NIGHTS.forEach((n, i) => { const b = bookingOf(n), o = stayForNight(n);
     if (b) { if (seen.has(b.id)) return; seen.add(b.id); const ns = nightsWithBooking(b.id);
-      stays += `<article class="card" style="--c:${dayColor(n)}"><button class="chead" data-stay="${o.id || ''}" data-night="${n}">${thumb(o.image, '🛏')}<span class="tx"><small>Night ${i + 1}${ns.length > 1 ? ` to ${NIGHTS.indexOf(ns.at(-1)) + 1}` : ''}</small><b>${esc(o.name)}</b></span></button>${bookingFacts(b)}<div class="acts">${bookingActs(b)}${ext(mapsStay(o), 'Google Maps')}</div>${b.notes ? `<details><summary>Booking notes</summary><p class="note">${esc(b.notes)}</p></details>` : ''}</article>`;
-    } else stays += `<article class="card open" style="--c:${dayColor(n)}"><button class="chead" ${o ? `data-stay="${o.id}" data-night="${n}"` : `data-day="${n}"`}>${thumb(o?.image, '🛏')}<span class="tx"><small>Night ${i + 1}, ${dayLabel(n)}</small><b>${o ? esc(o.name) : 'Stay not chosen'}</b><small>No booking added</small></span></button></article>`; });
+      stays += `<article class="card" style="--c:${dayColor(n)}">${when(b.checkIn || n, b.checkOut || nextDay(ns.at(-1)), nightsText(ns.length))}<button class="chead" data-stay="${o.id || ''}" data-night="${n}">${thumb(o.image, '🛏')}<span class="tx"><small>Night ${i + 1}${ns.length > 1 ? ` to ${NIGHTS.indexOf(ns.at(-1)) + 1}` : ''}</small><b>${esc(o.name)}</b></span></button>${bookingFacts(b, false)}<div class="acts">${bookingActs(b)}${ext(mapsStay(o), 'Google Maps')}</div>${b.notes ? `<details><summary>Booking notes</summary><p class="note">${esc(b.notes)}</p></details>` : ''}</article>`;
+    } else stays += `<article class="card open" style="--c:${dayColor(n)}">${when(n, nextDay(n), nightsText(1))}<button class="chead" ${o ? `data-stay="${o.id}" data-night="${n}"` : `data-day="${n}"`}>${thumb(o?.image, '🛏')}<span class="tx"><small>Night ${i + 1}</small><b>${o ? esc(o.name) : 'Stay not chosen'}</b><small>No booking added</small></span></button></article>`; });
   $('#view-book').innerHTML = `<h1>Bookings</h1>${journeyBlock(journey('outbound'))}${stays}${journeyBlock(journey('return'))}`;
 }
 
@@ -234,7 +248,7 @@ function renderSaved() {
   const row = (attr, img, ic, name, sub) => `<button class="srow" ${attr}>${thumb(img, ic)}<span class="tx"><b>${esc(name)}</b><small>${sub}</small></span></button>`;
   const cats = [...new Set(wish.map(p => p.category))].sort((a, b) => Object.keys(CATS).indexOf(a) - Object.keys(CATS).indexOf(b));
   const plannedList = DAYS.map((d, i) => poisForDay(d).map(p => row(`data-place="${p.id}"`, p.image, (CATS[p.category] || CATS.other).icon, p.name, `Day ${i + 1}`)).join('')).join('');
-  $('#view-saved').innerHTML = `<h1>Places</h1><div class="seg2">${[['stays', 'Stays', stays.length], ['wish', 'Wishlist', wish.length], ['plan', 'In the plan', trip.pois.length - wish.length]].map(([k, l, n]) => `<button data-saved="${k}" class="${savedTab === k ? 'on' : ''}">${l} <small>${n}</small></button>`).join('')}</div>
+  $('#view-saved').innerHTML = `<h1>Places</h1><div class="seg2">${[['plan', 'In the plan', trip.pois.length - wish.length], ['wish', 'Wishlist', wish.length], ['stays', 'Stays', stays.length]].map(([k, l, n]) => `<button data-saved="${k}" class="${savedTab === k ? 'on' : ''}">${l} <small>${n}</small></button>`).join('')}</div>
     ${savedTab === 'stays' ? stays.map(o => { const at = nightsAt(o.id); return row(`data-stay="${o.id}"`, o.image, '🛏', o.name, [at.length ? `Night ${nightNos(at)}` : 'Not picked', at.length ? bookedText(at) : '', esc(o.price)].filter(Boolean).join(' · ') ); }).join('')
     : savedTab === 'plan' ? plannedList
     : cats.map(c => `<h3>${(CATS[c] || CATS.other).label}</h3>` + wish.filter(p => p.category === c).map(p => row(`data-place="${p.id}"`, p.image, (CATS[c] || CATS.other).icon, p.name, esc((p.notes || p.address || '').split('\n')[0]))).join('')).join('')}

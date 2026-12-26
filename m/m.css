@@ -115,3 +115,8 @@ details summary { padding: 12px 0 0; font-weight: 700; font-size: 14.5px; cursor
 #otGate .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-height: 50px; } #otGate .lnk { min-height: 36px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; } .gate-msg { color: #8e2f63; font-size: 14px; min-height: 1.4em; }
 @media (prefers-reduced-motion: reduce) { #sheet, .toast { transition: none; } #detail[open] { animation: none; } }
 #detail .acts { display: grid; grid-template-columns: 1fr 1fr; } #detail .main { grid-column: 1 / -1; } #detail .btn { padding: 8px; }
+
+/* dates lead every booking card */
+.when { margin: -14px -14px 12px; padding: 11px 14px 10px; background: var(--c); color: #fff; border-radius: 15px 15px 0 0; }
+.when b { display: block; font: 700 27px/1.15 var(--head); } .when i { font-style: normal; font-family: var(--body); font-weight: 600; opacity: .85; } .when span { font-size: 14px; font-weight: 600; }
+.card.open .when { background: none; color: var(--ink); padding-bottom: 0; margin-bottom: 8px; } .card.open .when span { color: var(--muted); }
