@@ -1,5 +1,5 @@
-// Odisha trip, phone edition: view only. Same trip data and same day maths as the planner
-// (plan.js, itinerary.js …); this file only draws it for a phone and never writes anything back.
+// Odisha trip, phone edition. Same trip data and same day maths as the planner (plan.js, itinerary.js …),
+// drawn for a phone. View only, except that a day's start time can be changed (for when you run late).
 let trip = null, routes = {};
 let whoami = localStorage.getItem('odisha.whoami') || 'amogh';
 let routeMode = false, focusedDate = null; // used by journeys.js
@@ -11,11 +11,11 @@ const local = !window.OT_SHARED; // opened from the Mac's own server
 // ---------------- data: last copy first, then the live one ----------------
 function readStore() { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } }
 function keep() { try { localStorage.setItem(STORE, JSON.stringify({ trip, routes, wx: WX, at: updatedAt })); } catch {} }
-window.otSignedOut = () => { localStorage.removeItem(STORE); localStorage.removeItem('odisha.wx'); window.caches?.delete('odisha-files'); };
+window.otSignedOut = () => { localStorage.removeItem(STORE); localStorage.removeItem('odisha.wx'); localStorage.removeItem('odisha.starts'); window.caches?.delete('odisha-files'); };
 
 async function sync() {
   const r = await fetch('/api/trip'); if (!r.ok) throw new Error('trip');
-  trip = normTrip(await r.json()); updatedAt = Date.now();
+  trip = withStarts(normTrip(await r.json())); updatedAt = Date.now();
   whoami = localStorage.getItem('odisha.whoami') || whoami;
   offline(false); renderAll(); keep();
   await Promise.all([refreshRoutes(), loadWeather()]);
@@ -24,10 +24,56 @@ async function sync() {
 }
 window.otNoSignal = () => offline(true);
 const offline = on => { $('#net').hidden = !on || !trip; };
+
+// Start times changed here are shown at once and kept until they are saved for everyone, so it works without signal too
+let starts = (() => { try { return JSON.parse(localStorage.getItem('odisha.starts')) || {}; } catch { return {}; } })();
+const keepStarts = () => localStorage.setItem('odisha.starts', JSON.stringify(starts));
+function withStarts(t) { for (const [d, v] of Object.entries(starts)) if (t.days[d]) t.days[d].start = v; return t; }
+async function saveStarts() { // true once nothing is waiting
+  if (!Object.keys(starts).length) return true;
+  const sent = { ...starts }, days = Object.fromEntries(Object.entries(sent).map(([d, start]) => [d, { start }]));
+  let t;
+  if (window.otSaveStarts) t = await window.otSaveStarts(days);
+  else {
+    t = await (await fetch('/api/trip')).json();
+    for (const d in sent) t.days[d].start = sent[d];
+    const r = await fetch('/api/trip', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t) });
+    if (!r.ok) throw new Error('not saved');
+    t.rev = (await r.json()).rev;
+  }
+  for (const d in sent) if (starts[d] === sent[d]) delete starts[d];
+  keepStarts(); trip = withStarts(normTrip(t)); renderAll(); keep();
+  return !Object.keys(starts).length;
+}
+async function setStart(date, hhmm) {
+  starts[date] = hhmm; keepStarts(); withStarts(trip); renderAll(); keep();
+  if (!navigator.onLine) return toast('Changed on this phone. It saves for everyone when there is signal.', 4000);
+  try { await Promise.race([saveStarts(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 10000))]); toast('Saved for everyone'); }
+  catch (e) { console.warn('start time', e); toast('Changed on this phone. It saves for everyone when there is signal.', 4000); renderAll(); }
+}
+const hhmm = m => { m = Math.max(0, Math.min(1439, m)); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+function openStart(date) {
+  const was = trip.days[date].start || '08:30'; let v = was;
+  openDialog(dlg, `${sheetHead('', '', 'When do you start?', `Day ${dayIndex(date) + 1}, ${dayLabel(date, true)}. Every stop that day moves with it.`)}
+    <input id="stIn" class="stin" type="time" value="${was}" aria-label="Start time">
+    <div class="stq">${date === today() ? '<button class="btn" data-st="now">Now</button>' : ''}${[[-15, '15 min earlier'], [15, '15 min later'], [30, '30 min later'], [60, '1 h later']].map(([n, l]) => `<button class="btn" data-st="${n}">${l}</button>`).join('')}</div>
+    <div id="stOut"></div><div class="acts"><button class="btn main" id="stSave">Save for everyone</button></div>`);
+  const inp = $('#stIn', dlg), out = $('#stOut', dlg);
+  const draw = () => { // work the day out with the new time, without changing the plan yet
+    trip.days[date].start = v; const d = computeTimeline(date); trip.days[date].start = was;
+    out.innerHTML = `<p class="note">${date === LAST_DAY ? 'At the airport' : 'Day ends'} at <b>${fmtTime(d.endMin)}</b>${d.estimated ? ' (rough)' : ''}</p>${d.warnings.map(w => `<p class="warn">${esc(w)}</p>`).join('')}`;
+    $('#stSave', dlg).disabled = v === was; };
+  inp.oninput = () => { if (/^\d\d:\d\d/.test(inp.value)) { v = inp.value.slice(0, 5); draw(); } };
+  dlg.querySelectorAll('[data-st]').forEach(b => { b.onclick = () => { v = b.dataset.st === 'now' ? hhmm(nowMin()) : hhmm(toMin(v) + +b.dataset.st); inp.value = v; draw(); }; });
+  $('#stSave', dlg).onclick = () => { dlg.close(); setStart(date, v); };
+  draw();
+}
+
 let checking = false;
 async function check() {
   if (checking || document.hidden) return; checking = true;
   try {
+    if (trip && Object.keys(starts).length) await saveStarts();
     const r = await fetch('/api/rev'); if (!r.ok) throw 0;
     const { rev } = await r.json(); offline(false);
     if (!trip || !updatedAt || rev !== trip.rev) { const had = !!trip; await sync(); if (had) toast('Plan updated'); }
@@ -108,7 +154,7 @@ function overview() {
 function dayList(date) {
   const d = computeTimeline(date), i = dayIndex(date), note = trip.days[date]?.note?.trim(), isToday = date === today(), now = nowMin();
   const next = isToday ? d.events.findIndex(e => e.depart > now) : -1;
-  let h = `<header class="lh" style="--c:${dayColor(date)}"><h1>${dayLabel(date, true)}</h1><p>${fmtTime(d.events[0].arrive)} to ${fmtTime(d.endMin)} · ${fmtKm(d.km)} · ${fmtDur(d.drive)} driving${d.estimated ? ' (rough)' : ''}</p><p class="wxl">${wxChip(date)}</p></header>`;
+  let h = `<header class="lh" style="--c:${dayColor(date)}"><h1>${dayLabel(date, true)}</h1><p>${fmtTime(d.events[0].arrive)} to ${fmtTime(d.endMin)} · ${fmtKm(d.km)} · ${fmtDur(d.drive)} driving${d.estimated ? ' (rough)' : ''}</p><p class="wxl">${wxChip(date)}</p><button class="btn stbtn" data-start="${date}">Starts ${fmtTime(toMin(trip.days[date]?.start))} <u>Change</u></button>${starts[date] ? '<p class="wait">Not saved for everyone yet. Waiting for signal.</p>' : ''}</header>`;
   d.warnings.forEach(w => { h += `<p class="warn">${esc(w)}</p>`; });
   h += `<ol class="tl" style="--c:${dayColor(date)}">`;
   d.events.forEach((ev, k) => {
@@ -252,7 +298,7 @@ function renderSaved() {
     ${savedTab === 'stays' ? stays.map(o => { const at = nightsAt(o.id); return row(`data-stay="${o.id}"`, o.image, '🛏', o.name, [at.length ? `Night ${nightNos(at)}` : 'Not picked', at.length ? bookedText(at) : '', esc(o.price)].filter(Boolean).join(' · ') ); }).join('')
     : savedTab === 'plan' ? plannedList
     : cats.map(c => `<h3>${(CATS[c] || CATS.other).label}</h3>` + wish.filter(p => p.category === c).map(p => row(`data-place="${p.id}"`, p.image, (CATS[c] || CATS.other).icon, p.name, esc((p.notes || p.address || '').split('\n')[0]))).join('')).join('')}
-    <footer><p>View only. Changes made in the planner show up here by themselves.</p><p>Last checked ${updatedAt ? new Date(updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'not yet'}</p>${local ? '' : '<button class="btn" id="out">Sign out</button>'}</footer>`;
+    <footer><p>You can change when a day starts here. Everything else is changed in the planner and shows up here by itself.</p><p>Last checked ${updatedAt ? new Date(updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'not yet'}</p>${local ? '' : '<button class="btn" id="out">Sign out</button>'}</footer>`;
 }
 
 // ---------------- shell ----------------
@@ -278,9 +324,10 @@ function installTip() {
   return `<div class="tip"><span>${ios ? 'Keep this on your phone: tap Share, then <b>Add to Home Screen</b>. You sign in once more there.' : installEvt ? 'Keep this on your phone.' : 'Keep this on your phone: open the browser menu, then <b>Add to Home screen</b>.'}</span>${installEvt ? '<button class="btn main" data-install>Install</button>' : ''}<button class="x" data-tip aria-label="Hide this tip">✕</button></div>`;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-day],[data-place],[data-stay],[data-go],[data-view],[data-saved],[data-file],[data-copy],[data-see],[data-tip],[data-install],#out,#btnWish,#btnMe'); if (!t || !trip && !t.dataset.view) return;
+  const t = e.target.closest('[data-day],[data-place],[data-stay],[data-go],[data-view],[data-saved],[data-file],[data-copy],[data-see],[data-tip],[data-start],[data-install],#out,#btnWish,#btnMe'); if (!t || !trip && !t.dataset.view) return;
   const d = t.dataset;
-  if (d.place) openPlace(d.place);
+  if (d.start) openStart(d.start);
+  else if (d.place) openPlace(d.place);
   else if ('stay' in d) openStay(d.stay, d.night);
   else if ('day' in d) { if (view !== 'plan') show('plan'); pickDay(d.day); }
   else if (d.go || d.view) show(d.go || d.view);
@@ -309,7 +356,7 @@ setInterval(check, 30000);
 (() => {
   setSheet('half');
   const c = readStore();
-  if (c?.trip) { trip = normTrip(c.trip); routes = c.routes || {}; Object.assign(WX, c.wx); updatedAt = c.at; sel = today(); renderAll(); }
+  if (c?.trip) { trip = withStarts(normTrip(c.trip)); routes = c.routes || {}; Object.assign(WX, c.wx); updatedAt = c.at; sel = today(); renderAll(); }
   else { sel = today(); $('#list').innerHTML = '<p class="sub load">Loading the trip…</p>'; }
   sync().catch(() => offline(true));
   if (!local && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

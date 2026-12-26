@@ -65,6 +65,12 @@
   function retryStart() { window.otNoSignal?.(); clearTimeout(retryT); retryT = setTimeout(start, 8000); }
   window.addEventListener('online', () => { if (!me && retryT) { clearTimeout(retryT); start(); } });
   window.otSignOut = async () => { await sb.auth.signOut({ scope: 'local' }); window.otSignedOut?.(); location.reload(); };
+  window.otSaveStarts = async days => { // the phone app's only edit: when a day starts. Saves at once, for everyone
+    await ready;
+    const { data, error } = await sb.rpc('ot_editor_save', { p_base_rev: 0, p_data: { days }, p_force: true });
+    if (error) throw error;
+    return { ...data.trip, rev: data.rev };
+  };
   function addAccountChip(email) {
     const a = document.querySelector('.top-actions'); if (!a || document.getElementById('otAcct')) return;
     const b = document.createElement('button'); b.id = 'otAcct'; b.className = 'btn small ghost'; b.title = email;
