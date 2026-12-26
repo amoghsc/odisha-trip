@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Odisha trip</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f6f1e7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Odisha">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="m.css">
+</head>
+<body>
+<main id="view-plan" class="view">
+  <div id="map"></div>
+  <div class="mapbtns">
+    <button id="btnWish" aria-pressed="false" aria-label="Show wishlist places">♡</button>
+    <button id="btnMe" aria-label="Show where I am"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  </div>
+  <section id="sheet">
+    <div id="grab"><button aria-label="Resize the list"><i></i></button></div>
+    <div id="days" role="tablist"></div>
+    <div id="list"></div>
+  </section>
+</main>
+<main id="view-book" class="view page" hidden></main>
+<main id="view-saved" class="view page" hidden></main>
+<nav id="tabs">
+  <button data-view="plan" class="on"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13"/></svg>Plan</button>
+  <button data-view="book"><svg viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 6v12"/></svg>Bookings</button>
+  <button data-view="saved"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Places</button>
+</nav>
+<div id="net" hidden>No signal. Showing the last saved plan.</div>
+<dialog id="detail"></dialog>
+<dialog id="doc"></dialog>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script><script src="shared.js"></script>
+<script src="util.js"></script>
+<script src="plan.js"></script>
+<script src="itinerary.js"></script>
+<script src="journeys.js"></script>
+<script src="weather.js"></script>
+<script src="bookings.js"></script>
+<script src="stays.js"></script>
+<script src="m.js"></script>
+</body>
+</html>
