@@ -149,4 +149,4 @@ details summary { padding: 12px 0 0; font-weight: 700; font-size: 14.5px; cursor
 .rec { margin-top: 8px; width: 100%; font-variant-numeric: tabular-nums; white-space: pre; } .rec.on { background: #b5402a; border-color: #b5402a; color: #fff !important; }
 .vn { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; } .vn small { flex: 1; min-width: 90px; } .vn audio { width: 100%; height: 44px; }
 .pick { position: relative; height: 46vh; border-radius: 12px; overflow: hidden; margin-top: 12px; } #hmMap { height: 100%; } .pick > span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -92%); font-size: 34px; z-index: 500; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .tick .run { animation: none; width: auto; } .tick b { flex-direction: column; padding: 7px 0; } .tick b span { white-space: normal; padding: 4px 14px; } .tick b span::after, .tick .dup { display: none; } }
+/* the strip scrolls even with Reduce Motion on: it was asked for, it is small, and a tap stops it and lists everything */
