@@ -1,5 +1,5 @@
 // Odisha trip, phone edition. Same trip data and same day maths as the planner (plan.js, itinerary.js …),
-// drawn for a phone. View only, except that a day's start time can be changed (for when you run late).
+// drawn for a phone. View only, except a day's start time (for when you run late) and the diary (travel.js).
 let trip = null, routes = {};
 let whoami = localStorage.getItem('odisha.whoami') || 'amogh';
 let routeMode = false, focusedDate = null; // used by journeys.js
@@ -7,11 +7,14 @@ let sel = null;          // the day on screen; null = whole trip
 let view = 'plan', savedTab = 'plan', wishOn = false, updatedAt = null;
 const STORE = 'odisha.m';
 const local = !window.OT_SHARED; // opened from the Mac's own server
+// on the Mac only, ?at=2026-12-31T10:00 shows the app as it will look then
+const SHIFT = local && Date.parse(new URLSearchParams(location.search).get('at')) - Date.now() || 0;
+const appNow = () => new Date(Date.now() + SHIFT);
 
 // ---------------- data: last copy first, then the live one ----------------
 function readStore() { try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; } }
 function keep() { try { localStorage.setItem(STORE, JSON.stringify({ trip, routes, wx: WX, at: updatedAt })); } catch {} }
-window.otSignedOut = () => { localStorage.removeItem(STORE); localStorage.removeItem('odisha.wx'); localStorage.removeItem('odisha.starts'); window.caches?.delete('odisha-files'); };
+window.otSignedOut = () => { localStorage.removeItem(STORE); localStorage.removeItem('odisha.wx'); localStorage.removeItem('odisha.starts'); window.caches?.delete('odisha-files'); window.otDiaryOut(); };
 
 async function sync() {
   const r = await fetch('/api/trip'); if (!r.ok) throw new Error('trip');
@@ -75,7 +78,7 @@ async function check() {
   try {
     if (trip && Object.keys(starts).length) await saveStarts();
     const r = await fetch('/api/rev'); if (!r.ok) throw 0;
-    const { rev } = await r.json(); offline(false);
+    const { rev } = await r.json(); offline(false); checkDiary();
     if (!trip || !updatedAt || rev !== trip.rev) { const had = !!trip; await sync(); if (had) toast('Plan updated'); }
   } catch { offline(true); } finally { checking = false; }
 }
@@ -90,6 +93,7 @@ const icon = (cls, html, c, s = 34) => L.divIcon({ className: '', iconSize: [s, 
 
 function drawMap() {
   pins.clearLayers(); lines.clearLayers();
+  if (sel === TRAIN_DAY) return drawTrain();
   const days = sel ? [sel] : DAYS;
   for (const d of days) {
     const g = routeFresh(d) ? routes[d].geometry : dayStops(d).map(s => [s.lat, s.lng]);
@@ -107,7 +111,7 @@ function drawMap() {
 }
 function fit(animate = true) {
   if (!trip) return;
-  const pts = (sel ? [sel] : DAYS).flatMap(d => dayStops(d).map(s => [s.lat, s.lng]));
+  const pts = sel === TRAIN_DAY ? (journey('outbound')?.stops || [trip.anchors.station]).map(s => [s.lat, s.lng]) : (sel ? [sel] : DAYS).flatMap(d => dayStops(d).map(s => [s.lat, s.lng]));
   const covered = $('#sheet').offsetHeight, room = $('#map').offsetHeight;
   map.fitBounds(pts, { paddingTopLeft: [34, 44], paddingBottomRight: [52, Math.min(covered, room * .7) + 24], maxZoom: 14, animate });
 }
@@ -133,13 +137,13 @@ function setSheet(s) { snap = s; sheet.classList.remove('drag'); sheet.style.hei
 })();
 
 // ---------------- plan list ----------------
-const today = () => { const d = new Date().toLocaleDateString('en-CA'); return DAYS.includes(d) ? d : null; };
-const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const today = () => { const d = appNow().toLocaleDateString('en-CA'); return d === TRAIN_DAY || DAYS.includes(d) ? d : null; };
+const nowMin = () => { const d = appNow(); return d.getHours() * 60 + d.getMinutes(); };
 const thumb = (src, fallback, cls = '') => src ? `<img class="th ${cls}" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="th ph ${cls}">${fallback}</span>`;
 const ext = (url, label, cls = 'btn') => `<a class="${cls}" target="_blank" rel="noopener" href="${esc(url)}">${label}</a>`;
 
 function renderDays() {
-  $('#days').innerHTML = `<button data-day="" class="${sel ? '' : 'on'}" role="tab" aria-selected="${!sel}"><b>All</b><small>7 days</small></button>` + DAYS.map((d, i) =>
+  $('#days').innerHTML = `<button data-day="" class="${sel ? '' : 'on'}" role="tab" aria-selected="${!sel}"><b>All</b><small>7 days</small></button><button data-day="${TRAIN_DAY}" class="${sel === TRAIN_DAY ? 'on' : ''}" style="--c:${journey('outbound')?.color || '#6b4a2b'}" role="tab" aria-selected="${sel === TRAIN_DAY}"><b>Train</b><small>${today() === TRAIN_DAY ? 'Today' : dayLabel(TRAIN_DAY).replace(/^(\w+),? /, '$1 ')}</small></button>` + DAYS.map((d, i) =>
     `<button data-day="${d}" class="${sel === d ? 'on' : ''}" style="--c:${dayColor(d)}" role="tab" aria-selected="${sel === d}"><b>Day ${i + 1}</b><small>${d === today() ? 'Today' : dayLabel(d).replace(/^(\w+),? /, '$1 ')}</small></button>`).join('');
   $('#days .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
@@ -154,7 +158,7 @@ function overview() {
 function dayList(date) {
   const d = computeTimeline(date), i = dayIndex(date), note = trip.days[date]?.note?.trim(), isToday = date === today(), now = nowMin();
   const next = isToday ? d.events.findIndex(e => e.depart > now) : -1;
-  let h = `<header class="lh" style="--c:${dayColor(date)}"><h1>${dayLabel(date, true)}</h1><p>${fmtTime(d.events[0].arrive)} to ${fmtTime(d.endMin)} · ${fmtKm(d.km)} · ${fmtDur(d.drive)} driving${d.estimated ? ' (rough)' : ''}</p><p class="wxl">${wxChip(date)}</p><button class="btn stbtn" data-start="${date}">Starts ${fmtTime(toMin(trip.days[date]?.start))} <u>Change</u></button>${starts[date] ? '<p class="wait">Not saved for everyone yet. Waiting for signal.</p>' : ''}</header>`;
+  let h = `<header class="lh" style="--c:${dayColor(date)}"><h1>${dayLabel(date, true)}</h1><p>${fmtTime(d.events[0].arrive)} to ${fmtTime(d.endMin)} · ${fmtKm(d.km)} · ${fmtDur(d.drive)} driving${d.estimated ? ' (rough)' : ''}</p><p class="wxl">${wxChip(date)}</p><button class="btn stbtn" data-start="${date}">Starts ${fmtTime(toMin(trip.days[date]?.start))} <u>Change</u></button>${starts[date] ? '<p class="wait">Not saved for everyone yet. Waiting for signal.</p>' : ''}</header>${date === DAYS[0] ? tick('train') : date === LAST_DAY ? tick('flight') : ''}`;
   d.warnings.forEach(w => { h += `<p class="warn">${esc(w)}</p>`; });
   h += `<ol class="tl" style="--c:${dayColor(date)}">`;
   d.events.forEach((ev, k) => {
@@ -171,10 +175,12 @@ function dayList(date) {
   h += '</ol>';
   if (NIGHTS.includes(date)) { const o = stayForNight(date), b = bookingOf(date);
     h += o ? `<button class="night" data-stay="${o.id || ''}" data-night="${date}">${thumb(o.image, '🛏')}<span class="tx"><small>Night ${i + 1}${b ? ' · booked' : ' · not booked yet'}</small><b>${esc(o.name)}</b></span></button>` : `<p class="warn">Night ${i + 1}: stay not chosen yet.</p>`; }
+  if (date === LAST_DAY) h += `<h3 class="sth">From Delhi airport</h3>${rideHome()}`;
   if (note) h += `<p class="dn">${esc(note)}</p>`;
+  h += diaryRow(date);
   return h;
 }
-const renderList = () => { $('#list').innerHTML = sel ? dayList(sel) : overview(); };
+const renderList = () => { $('#list').innerHTML = sel === TRAIN_DAY ? trainDay() : sel ? dayList(sel) : overview(); };
 function pickDay(d) { sel = d || null; renderDays(); renderList(); $('#list').scrollTop = 0; if (snap === 'full') setSheet('half'); drawMap(); setTimeout(fit, 260); }
 
 // a photo that will not load leaves a plain tile, not a broken picture
@@ -274,7 +280,8 @@ function journeyBlock(j) {
     <div class="r"><b>${fmtDT(s.to.time, false)}</b><span>${esc(s.to.code)}${s.to.terminal ? ' ' + esc(s.to.terminal) : ''}</span><small>${fmtDT(s.to.time).split(' · ')[0]}</small></div>
     ${s.seats ? `<p class="seats">${Object.entries(s.seats).map(([k, v]) => `<span>${esc(person(k)?.name || k)} <b>${esc(v)}</b></span>`).join('')}</p>` : ''}</div>`;
   const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
-  return `<article class="card" style="--c:${j.color}">${when(j.segments[0].from.time.slice(0, 10), j.segments.at(-1).to.time.slice(0, 10))}<h2>${MODE_ICON[j.mode]} ${esc(j.title)}</h2>${j.segments.map(seg).join('')}
+  return `<article class="card" style="--c:${j.color}">${when(j.segments[0].from.time.slice(0, 10), j.segments.at(-1).to.time.slice(0, 10))}<h2>${MODE_ICON[j.mode]} ${esc(j.title)}</h2>${tick(j.mode)}${j.segments.map(seg).join('')}
+    ${j.when === 'outbound' ? `${rideToStation()}${j.stops?.length ? `<details><summary>Where the train stops</summary>${stopsList()}</details>` : ''}` : rideHome()}
     ${j.status ? `<p class="note">${esc(j.status)}</p>` : ''}
     <dl class="facts">${row('PNR', `<button class="copy" data-copy="${esc(j.pnr)}">${esc(j.pnr)} <small>Copy</small></button>`)}${row('Booking', esc(j.bookingRef))}${row('Class', esc(j.class))}${row('Baggage', esc(j.baggage))}${row('Meals', esc(j.meal))}${row('Booked', esc(j.booked))}</dl>
     <div class="acts">${mine.map(l => ext(l.url, esc(l.label))).join('')}</div></article>`;
@@ -298,7 +305,7 @@ function renderSaved() {
     ${savedTab === 'stays' ? stays.map(o => { const at = nightsAt(o.id); return row(`data-stay="${o.id}"`, o.image, '🛏', o.name, [at.length ? `Night ${nightNos(at)}` : 'Not picked', at.length ? bookedText(at) : '', esc(o.price)].filter(Boolean).join(' · ') ); }).join('')
     : savedTab === 'plan' ? plannedList
     : cats.map(c => `<h3>${(CATS[c] || CATS.other).label}</h3>` + wish.filter(p => p.category === c).map(p => row(`data-place="${p.id}"`, p.image, (CATS[c] || CATS.other).icon, p.name, esc((p.notes || p.address || '').split('\n')[0]))).join('')).join('')}
-    <footer><p>You can change when a day starts here. Everything else is changed in the planner and shows up here by itself.</p><p>Last checked ${updatedAt ? new Date(updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'not yet'}</p>${local ? '' : '<button class="btn" id="out">Sign out</button>'}</footer>`;
+    <footer><p>You can change when a day starts and fill in the diary here. Everything else is changed in the planner and shows up here by itself.</p><p>Last checked ${updatedAt ? new Date(updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'not yet'}</p>${local ? '' : '<button class="btn" id="out">Sign out</button>'}</footer>`;
 }
 
 // ---------------- shell ----------------
@@ -337,7 +344,7 @@ document.addEventListener('click', async e => {
   else if (d.see) { const [lat, lng] = d.see.split(',').map(Number); if ('wish' in d && !wishOn) toggleWish(); goTo({ lat, lng }); }
   else if ('tip' in d) { localStorage.setItem('odisha.tip', '1'); renderList(); }
   else if ('install' in d) { installEvt?.prompt(); installEvt = null; }
-  else if (t.id === 'out') window.otSignOut?.();
+  else if (t.id === 'out') { if (waiting() && !t._sure) { t._sure = true; return toast('Some diary entries are not saved for everyone yet. Get signal first, or tap again to sign out.', 5000); } window.otSignOut?.(); }
   else if (t.id === 'btnWish') { toggleWish(); toast(wishOn ? 'Wishlist places shown' : 'Wishlist places hidden'); }
   else if (t.id === 'btnMe') locate();
 });
@@ -349,15 +356,15 @@ function locate() {
     meDot = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(map); map.setView(ll, 14); map.panBy([0, sheet.offsetHeight / 2]); },
   () => toast('Could not get your location. Allow it in your browser settings.', 4000), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); if (trip) renderList(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); pollLive(); if (trip) renderList(); } });
 addEventListener('online', check); addEventListener('offline', () => offline(true));
-setInterval(check, 30000);
+setInterval(check, 30000); setInterval(pollLive, 60000);
 
 (() => {
   setSheet('half');
   const c = readStore();
   if (c?.trip) { trip = withStarts(normTrip(c.trip)); routes = c.routes || {}; Object.assign(WX, c.wx); updatedAt = c.at; sel = today(); renderAll(); }
   else { sel = today(); $('#list').innerHTML = '<p class="sub load">Loading the trip…</p>'; }
-  sync().catch(() => offline(true));
+  sync().then(pollLive, () => offline(true)); checkDiary();
   if (!local && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();

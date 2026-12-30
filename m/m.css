@@ -126,3 +126,27 @@ details summary { padding: 12px 0 0; font-weight: 700; font-size: 14.5px; cursor
 .stin { width: 100%; font: 700 30px var(--body); text-align: center; padding: 10px; margin: 14px 0 10px; border: 1px solid #cfc5b3; border-radius: 12px; background: #fff; color: var(--ink); min-height: 62px; -webkit-appearance: none; appearance: none; }
 .stin::-webkit-date-and-time-value { text-align: center; }
 .stq { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .btn:disabled { opacity: .45; }
+
+/* travel days: live strip, rides, stops */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tick { display: block; position: relative; width: 100%; min-height: 44px; overflow: hidden; background: var(--night); color: #ffe9b8; border-radius: 11px; font-size: 14.5px; font-weight: 700; margin: 0 0 12px; }
+.tick .run { display: flex; width: max-content; font-style: normal; animation: tick var(--t) linear infinite; } .tick b { display: flex; font-weight: 700; } .tick b span { white-space: nowrap; padding: 11px 14px; position: relative; } .tick b span::after { content: ''; position: absolute; right: -2px; top: 50%; width: 5px; height: 5px; margin-top: -2px; border-radius: 50%; background: #ffe9b880; }
+.tick.bad { background: #7d2a17; color: #fff; }
+@keyframes tick { to { transform: translateX(-50%); } }
+.tick.open .run { animation: none; width: auto; } .tick.open b { flex-direction: column; padding: 7px 0; } .tick.open b span { white-space: normal; padding: 4px 14px; } .tick.open b span::after, .tick.open .dup { display: none; }
+.acts.ride { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0 0; } .ride .btn { padding: 8px; } .ride .btn:only-child { grid-column: 1 / -1; }
+.fine { font-size: 13px; color: var(--muted); margin: 7px 0 0; } .fine:empty { display: none; }
+.lk { color: #1d5fb0; text-decoration: underline; text-underline-offset: 3px; font-size: 13.5px; font-weight: 600; padding: 7px 0; margin: -7px 0; }
+.sth { font: 700 17px var(--head); margin: 20px 0 6px; }
+.stops .tx { padding: 5px 0 11px; } .stops .past { opacity: .55; } .stops .nx .tx { background: #fdf0dc; border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; }
+.card .stops { margin-top: 10px; }
+
+/* diary: there when wanted, quiet otherwise */
+.diary { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin-top: 18px; padding: 10px 0 4px; border-top: 1px solid var(--line); } .diary u { color: #1d5fb0; font-size: 13.5px; font-weight: 600; text-underline-offset: 3px; } .dnote { display: block; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.fld { display: block; font-size: 13.5px; font-weight: 700; color: var(--muted); margin-top: 16px; } .fld .btn { color: var(--ink); }
+.fld input, .fld textarea { display: block; width: 100%; font: 500 16px/1.4 var(--body); color: var(--ink); padding: 11px 12px; border: 1px solid #cfc5b3; border-radius: 11px; background: #fff; margin-top: 5px; resize: vertical; } .fld input.no { border-color: #b5402a; }
+.money { position: relative; display: block; } .money i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 18px; color: var(--ink); } .money input { padding-left: 32px; font-size: 20px; font-weight: 700; }
+.rec { margin-top: 8px; width: 100%; font-variant-numeric: tabular-nums; white-space: pre; } .rec.on { background: #b5402a; border-color: #b5402a; color: #fff !important; }
+.vn { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; } .vn small { flex: 1; min-width: 90px; } .vn audio { width: 100%; height: 44px; }
+.pick { position: relative; height: 46vh; border-radius: 12px; overflow: hidden; margin-top: 12px; } #hmMap { height: 100%; } .pick > span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -92%); font-size: 34px; z-index: 500; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .tick .run { animation: none; width: auto; } .tick b { flex-direction: column; padding: 7px 0; } .tick b span { white-space: normal; padding: 4px 14px; } .tick b span::after, .tick .dup { display: none; } }

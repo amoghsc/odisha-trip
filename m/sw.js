@@ -1,7 +1,7 @@
 // Keeps the app, the map tiles you have seen and the photos on the phone, so the trip opens without signal.
 // Trip data and vouchers are never stored here: m.js keeps those, and signing out removes them.
-const SHELL = 'odisha-app-66dc1b64fa', MEDIA = 'odisha-media', MEDIA_MAX = 900;
-const FILES = ['./', 'm.css', 'util.js', 'plan.js', 'itinerary.js', 'journeys.js', 'weather.js', 'bookings.js', 'stays.js', 'shared.js', 'm.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png',
+const SHELL = 'odisha-app-4e020301c9', MEDIA = 'odisha-media', MEDIA_MAX = 900;
+const FILES = ['./', 'm.css', 'util.js', 'plan.js', 'itinerary.js', 'journeys.js', 'weather.js', 'bookings.js', 'stays.js', 'shared.js', 'travel.js', 'm.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js',
   'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'];

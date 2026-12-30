@@ -250,6 +250,15 @@
         const bin = Uint8Array.from(atob(data.data), c => c.charCodeAt(0));
         return new Response(new Blob([bin], { type: data.mime || 'application/octet-stream' }), { status: 200 });
       }
+      if (path === '/api/journal') { // phone diary: spending, notes, voice notes, home
+        const { data, error } = await sb.rpc('ot_journal_rpc', { p_op: body.op, p: body.p || {} });
+        if (error) throw error;
+        return json(data);
+      }
+      if (path === '/api/live') { // train and flight status
+        const { data: { session } } = await sb.auth.getSession();
+        return realFetch(`${CFG.url}/functions/v1/ot-live`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify(body) });
+      }
       if (path === '/api/route') return json(await route(body.coords));
       if (path === '/api/weather') {
         const out = {};
