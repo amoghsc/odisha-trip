@@ -356,9 +356,31 @@ function locate() {
     meDot = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).addTo(map); map.setView(ll, 14); map.panBy([0, sheet.offsetHeight / 2]); },
   () => toast('Could not get your location. Allow it in your browser settings.', 4000), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); pollLive(); if (trip) renderList(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); pollLive(); if (trip) renderList(); } newer(); });
 addEventListener('online', check); addEventListener('offline', () => offline(true));
 setInterval(check, 30000); setInterval(pollLive, 60000);
+
+// ---------------- keeping the app itself up to date ----------------
+// Safari can keep a tab open for days, so ask for a newer app on every return, and switch to it by itself.
+const VER = $('meta[name=app-version]')?.content, BACK = 'odisha.back';
+let swReg = null, asked = 0;
+const busy = () => rec || document.querySelector('dialog[open]') || document.activeElement?.matches('input,textarea'); // never interrupt typing or a recording
+async function newer() {
+  if (!VER || !swReg) return;
+  if (!document.hidden && Date.now() - asked > 5000) { asked = Date.now(); swReg.update().catch(() => {}); }
+  if (!navigator.serviceWorker.controller || await caches.has('odisha-app-' + VER) || busy()) return; // the saved app is the one on screen
+  const b = JSON.parse(sessionStorage.getItem(BACK) || '{}'); if (Date.now() - b.at < 60000) return; // never reload in a loop
+  sessionStorage.setItem(BACK, JSON.stringify({ at: Date.now(), view, sel })); location.reload();
+}
+async function keepNew() {
+  if (local || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { // the old copy is cleared a moment later, so look again once that is done
+    navigator.serviceWorker.controller?.addEventListener('statechange', newer); newer(); setTimeout(newer, 3000); });
+  addEventListener('pageshow', newer); addEventListener('online', newer); setInterval(newer, 60000);
+  document.addEventListener('close', () => setTimeout(newer, 300), true);
+  swReg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => navigator.serviceWorker.getRegistration()); // opened without signal: use what is there
+  newer();
+}
 
 (() => {
   setSheet('half');
@@ -366,5 +388,7 @@ setInterval(check, 30000); setInterval(pollLive, 60000);
   if (c?.trip) { trip = withStarts(normTrip(c.trip)); routes = c.routes || {}; Object.assign(WX, c.wx); updatedAt = c.at; sel = today(); renderAll(); }
   else { sel = today(); $('#list').innerHTML = '<p class="sub load">Loading the trip…</p>'; }
   sync().then(pollLive, () => offline(true)); checkDiary();
-  if (!local && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  const b = JSON.parse(sessionStorage.getItem(BACK) || '{}'); // after switching to a newer app, stay on the same page
+  if (trip && Date.now() - b.at < 15000) { if (b.view !== view) show(b.view); if (b.sel !== sel) pickDay(b.sel); }
+  keepNew();
 })();
