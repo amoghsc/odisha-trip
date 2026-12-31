@@ -114,10 +114,11 @@ function berths(s) { // "B6 · 33 Lower" becomes coach and number large, positio
   const ps = trip.people.filter(p => s.seats?.[p.id]); if (!ps.length) return '';
   return `<div class="berths">${ps.map(p => { const v = s.seats[p.id], m = v.match(/^(.+? · \d+)\s*(.*)$/); return `<p><span>${esc(p.name)}</span><b>${esc(m ? m[1] : v)}</b>${m?.[2] ? `<small>${esc(m[2])}</small>` : ''}</p>`; }).join('')}</div>`;
 }
+const ticketBtns = j => (j.files || []).map(f => `<button class="btn main" data-file="${esc(f.id)}" data-name="${esc(f.name)}">${j.files.length > 1 ? esc(f.name) : 'Show ticket (PDF)'}</button>`).join('');
 function trainDay() {
   const j = journey('outbound'), s = j?.segments[0]; if (!s) return '';
   return `<header class="lh" style="--c:${j.color}"><h1>${dayLabel(TRAIN_DAY, true)}</h1><p>${esc(s.number)} Duronto · ${esc(s.from.name)} ${fmtDT(s.from.time, false)}, ${esc(s.to.name)} ${fmtDT(s.to.time, false)} next day</p></header>${tick('train')}${berths(s)}
-    ${rideToStation()}<div class="acts ride"><button class="btn" data-go="book">Ticket details</button></div>
+    ${rideToStation()}<div class="acts ride">${ticketBtns(j)}<button class="btn" data-go="book">Ticket details</button></div>
     <h3 class="sth">Where the train stops</h3>${stopsList()}${homePin() ? '' : '<p class="fine"><button class="lk" data-home>Set home now</button> so the ride back from the airport is one tap.</p>'}${diaryRow(TRAIN_DAY)}`;
 }
 function drawTrain() { // the train day on the map

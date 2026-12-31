@@ -23,7 +23,7 @@ async function sync() {
   offline(false); renderAll(); keep();
   await Promise.all([refreshRoutes(), loadWeather()]);
   renderAll(); keep();
-  trip && NIGHTS.flatMap(n => bookingOf(n)?.files || []).forEach(f => getFile(f.id).catch(() => {})); // vouchers work without signal
+  trip && [...NIGHTS.flatMap(n => bookingOf(n)?.files || []), ...(trip.journeys || []).flatMap(j => j.files || [])].forEach(f => getFile(f.id).catch(() => {})); // vouchers and tickets work without signal
 }
 window.otNoSignal = () => offline(true);
 const offline = on => { $('#net').hidden = !on || !trip; };
@@ -284,7 +284,7 @@ function journeyBlock(j) {
     ${j.when === 'outbound' ? `${rideToStation()}${j.stops?.length ? `<details><summary>Where the train stops</summary>${stopsList()}</details>` : ''}` : rideHome()}
     ${j.status ? `<p class="note">${esc(j.status)}</p>` : ''}
     <dl class="facts">${row('PNR', `<button class="copy" data-copy="${esc(j.pnr)}">${esc(j.pnr)} <small>Copy</small></button>`)}${row('Booking', esc(j.bookingRef))}${row('Class', esc(j.class))}${row('Baggage', esc(j.baggage))}${row('Meals', esc(j.meal))}${row('Booked', esc(j.booked))}</dl>
-    <div class="acts">${mine.map(l => ext(l.url, esc(l.label))).join('')}</div></article>`;
+    <div class="acts">${ticketBtns(j)}${mine.map(l => ext(l.url, esc(l.label))).join('')}</div></article>`;
 }
 function renderBook() {
   const seen = new Set(); let stays = '';
