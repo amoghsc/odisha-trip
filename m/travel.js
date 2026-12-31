@@ -87,6 +87,10 @@ function rideToStation() {
   const d = journey('outbound')?.drop; if (!d) return '';
   return `<div class="acts ride">${ext(gmapsTo({ lat: d.lat, lng: d.lng }), 'Directions to station', 'btn main')}${ext(uberTo(d, d.name), 'Uber to station')}</div>${d.hint ? `<p class="fine">${esc(d.hint)}</p>` : ''}`;
 }
+function rideToHotel() { // arrival day: from the station to wherever the first night is
+  const o = stayForNight(DAYS[0]); if (!o?.lat || !o?.lng) return '';
+  return `<div class="acts ride">${ext(uberTo(o, o.name), 'Uber to hotel', 'btn main')}${ext(gmapsTo({ lat: o.lat, lng: o.lng }), 'Directions to hotel')}</div><p class="fine">From the station to ${esc(o.name)}.</p>`;
+}
 function rideHome() {
   const h = homePin();
   return h ? `<div class="acts ride">${ext(gmapsTo(h), 'Directions home', 'btn main')}${ext(uberTo(h, 'Home'), 'Uber home')}</div><p class="fine"><button class="lk" data-home>Change where home is</button></p>`

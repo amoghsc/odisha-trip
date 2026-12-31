@@ -158,7 +158,7 @@ function overview() {
 function dayList(date) {
   const d = computeTimeline(date), i = dayIndex(date), note = trip.days[date]?.note?.trim(), isToday = date === today(), now = nowMin();
   const next = isToday ? d.events.findIndex(e => e.depart > now) : -1;
-  let h = `<header class="lh" style="--c:${dayColor(date)}"><h1>${dayLabel(date, true)}</h1><p>${fmtTime(d.events[0].arrive)} to ${fmtTime(d.endMin)} · ${fmtKm(d.km)} · ${fmtDur(d.drive)} driving${d.estimated ? ' (rough)' : ''}</p><p class="wxl">${wxChip(date)}</p><button class="btn stbtn" data-start="${date}">Starts ${fmtTime(toMin(trip.days[date]?.start))} <u>Change</u></button>${starts[date] ? '<p class="wait">Not saved for everyone yet. Waiting for signal.</p>' : ''}</header>${date === DAYS[0] ? tick('train') : date === LAST_DAY ? tick('flight') : ''}`;
+  let h = `<header class="lh" style="--c:${dayColor(date)}"><h1>${dayLabel(date, true)}</h1><p>${fmtTime(d.events[0].arrive)} to ${fmtTime(d.endMin)} · ${fmtKm(d.km)} · ${fmtDur(d.drive)} driving${d.estimated ? ' (rough)' : ''}</p><p class="wxl">${wxChip(date)}</p><button class="btn stbtn" data-start="${date}">Starts ${fmtTime(toMin(trip.days[date]?.start))} <u>Change</u></button>${starts[date] ? '<p class="wait">Not saved for everyone yet. Waiting for signal.</p>' : ''}</header>${date === DAYS[0] ? tick('train') + rideToHotel() : date === LAST_DAY ? tick('flight') : ''}`;
   d.warnings.forEach(w => { h += `<p class="warn">${esc(w)}</p>`; });
   h += `<ol class="tl" style="--c:${dayColor(date)}">`;
   d.events.forEach((ev, k) => {
